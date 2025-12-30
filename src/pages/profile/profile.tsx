@@ -24,7 +24,7 @@ export const Profile: FC = () => {
         password: ''
       });
     }
-  }, [user.name, user.email]);
+  }, [user]);
 
   const isFormChanged =
     formValue.name !== user?.name ||
