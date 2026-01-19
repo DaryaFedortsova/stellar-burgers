@@ -1,24 +1,42 @@
 import { FC, useMemo } from 'react';
-import { TConstructorIngredient } from '@utils-types';
+import { TConstructorIngredient, TIngredient } from '@utils-types';
 import { BurgerConstructorUI } from '@ui';
+import { useNavigate } from 'react-router-dom';
+import { clearOrder, orderBurger } from '../../services/slices/orderSlice';
+import { useDispatch, useSelector } from '../../services/store';
+import { clearIngredients } from '../../services/slices/constructorSlice';
+import { error } from 'console';
 
 export const BurgerConstructor: FC = () => {
   /** TODO: взять переменные constructorItems, orderRequest и orderModalData из стора */
-  const constructorItems = {
-    bun: {
-      price: 0
-    },
-    ingredients: []
-  };
-
-  const orderRequest = false;
-
-  const orderModalData = null;
+  const constructorItems = useSelector((state) => state.constructorBurger);
+  const orderRequest = useSelector((state) => state.order.order);
+  const orderModalData = useSelector((state) => state.order.orderModal);
+  const isAuth = useSelector((state) => state.user.isAuth);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   const onOrderClick = () => {
     if (!constructorItems.bun || orderRequest) return;
+    if (!isAuth) {
+      return navigate('/login');
+    }
+
+    const ingredients: TIngredient[] = [
+      constructorItems.bun,
+      ...constructorItems.ingredients,
+      constructorItems.bun
+    ];
+    const id: string[] = ingredients.map((item: TIngredient) => item._id);
+    dispatch(orderBurger(id))
+      .then(() => dispatch(clearIngredients()))
+      .catch((error) => {
+        console.error('Ошибка', error);
+      });
   };
-  const closeOrderModal = () => {};
+  const closeOrderModal = () => {
+    dispatch(clearOrder());
+  };
 
   const price = useMemo(
     () =>
@@ -29,8 +47,6 @@ export const BurgerConstructor: FC = () => {
       ),
     [constructorItems]
   );
-
-  return null;
 
   return (
     <BurgerConstructorUI
