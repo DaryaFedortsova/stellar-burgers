@@ -27,6 +27,7 @@ import { useDispatch } from '../../services/store';
 import { useEffect } from 'react';
 import { getUser } from '../../services/slices/userSlice';
 import { fetchIngredients } from '../../services/slices/ingredientsSlice';
+import { getCookie } from '../../utils/cookie';
 
 const App = () => {
   const navigate = useNavigate();
@@ -46,7 +47,11 @@ const App = () => {
   };
 
   useEffect(() => {
-    dispatch(getUser());
+    const token = getCookie('accessToken');
+    if (token) {
+      dispatch(getUser());
+    }
+
     dispatch(fetchIngredients());
   }, [dispatch]);
 

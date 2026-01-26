@@ -11,7 +11,7 @@ import { orderReducer } from './slices/orderSlice';
 import { feedReducer } from './slices/feedSlice';
 import { userReducer } from './slices/userSlice';
 
-const rootReducer = combineReducers({
+export const rootReducer = combineReducers({
   ingredients: ingredientsReducer,
   constructorBurger: constructorReducer,
   order: orderReducer,
