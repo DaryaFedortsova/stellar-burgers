@@ -1,11 +1,24 @@
+const SELECTORS = {
+  MODAL: '[data-testid="modal"]',
+  BURGER_CONSTRUCTIR: '[data-testid="burger-constructor"]',
+  INGREDIENTS: '[data-testid="ingredients-link"]',
+  ORDER_BUTTON: '[data-testid="order-button"]',
+  CLOSE_BUTTON: '[data-testid="close-button"]',
+  OVERLAY: '[data-testid="modal-overlay"]'
+};
+const NAME = {
+  BUN: 'Флюоресцентная булка R2-D3',
+  MEAT: 'Биокотлета из марсианской Магнолии',
+  SAUCE: 'Соус Spicy-X',
+  ONION: 'Хрустящие минеральные кольца',
+  ADD: 'Добавить'
+};
+
 describe('Страница конструктора', () => {
   beforeEach(() => {
     cy.intercept('GET', '**/api/ingredients', {
       fixture: 'ingredients.json'
     }).as('getIngredients');
-    cy.intercept('POST', '**/api/orders', { fixture: 'order.json' }).as(
-      'createOrder'
-    );
 
     cy.setCookie('accessToken', 'testAccessToken');
 
@@ -27,70 +40,68 @@ describe('Страница конструктора', () => {
 
   describe('добавить ингредиент', () => {
     it('Добавить начинку', () => {
-      cy.contains('Биокотлета из марсианской Магнолии')
-        .parents('li')
-        .as('ingredient');
-      cy.get('@ingredient').within(() => {
-        cy.contains('Добавить').click();
+      cy.contains(SELECTORS.INGREDIENTS, NAME.MEAT).within(() => {
+        cy.contains(NAME.ADD).click();
       });
 
-      cy.get('section')
-        .contains('Биокотлета из марсианской Магнолии')
-        .as('constructorSection')
-        .scrollIntoView()
-        .should('be.visible');
-
-      cy.contains('Выберите начинку').should('not.exist');
+      cy.get(SELECTORS.BURGER_CONSTRUCTIR).within(() => {
+        cy.contains(NAME.MEAT).scrollIntoView().should('be.visible');
+        cy.contains('Выберите начинку').should('not.exist');
+      });
     });
 
     it('Добавить булку', () => {
-      cy.contains('Флюоресцентная булка R2-D3').parents('li').as('bun');
-
-      cy.get('@bun').within(() => {
-        cy.contains('Добавить').click();
+      cy.contains(SELECTORS.INGREDIENTS, NAME.BUN).within(() => {
+        cy.contains(NAME.ADD).click();
       });
 
-      cy.contains('Флюоресцентная булка R2-D3 (верх)').should('be.visible');
-      cy.contains('Флюоресцентная булка R2-D3 (низ)').should('be.visible');
-      cy.contains('Выберите булки').should('not.exist');
+      cy.get(SELECTORS.BURGER_CONSTRUCTIR).within(() => {
+        cy.contains(`${NAME.BUN} (верх)`).should('be.visible');
+        cy.contains(`${NAME.BUN} (низ)`).should('be.visible');
+        cy.contains('Выберите булки').should('not.exist');
+      });
     });
 
     it('Добавить несколько ингредиентов', () => {
-      cy.contains('Хрустящие минеральные кольца')
-        .parents('li')
-        .within(() => {
-          cy.contains('Добавить').click();
-        });
+      cy.contains(SELECTORS.INGREDIENTS, NAME.ONION).within(() => {
+        cy.contains(NAME.ADD).click();
+      });
 
-      cy.contains('Биокотлета из марсианской Магнолии')
-        .parents('li')
-        .within(() => {
-          cy.contains('Добавить').click();
-        });
+      cy.contains(SELECTORS.INGREDIENTS, NAME.MEAT).within(() => {
+        cy.contains(NAME.ADD).click();
+      });
 
-      cy.contains('Хрустящие минеральные кольца').should('be.visible');
-      cy.contains('Биокотлета из марсианской Магнолии').should('be.visible');
+      cy.get(SELECTORS.BURGER_CONSTRUCTIR).within(() => {
+        cy.contains(NAME.ONION).should('be.visible');
+        cy.contains(NAME.MEAT).should('be.visible');
+      });
     });
   });
 
   describe('Модальные окна', () => {
     it('модалка с деталями ингридиента', () => {
-      cy.contains('Соус Spicy-X').parents('li').find('a').click();
-      cy.contains('Детали ингредиента').should('be.visible');
-      cy.contains('Соус Spicy-X').should('be.visible');
+      cy.contains(SELECTORS.INGREDIENTS, NAME.SAUCE).click();
+      cy.get(SELECTORS.MODAL).should('be.visible');
+      cy.get(SELECTORS.MODAL).within(() => {
+        cy.contains(NAME.SAUCE).should('be.visible');
+        cy.contains('Детали ингредиента').should('be.visible');
+        cy.contains('Калории, ккал').next().should('have.text', '30');
+        cy.contains('Белки, г').next().should('have.text', '30');
+        cy.contains('Жиры, г').next().should('have.text', '20');
+        cy.contains('Углеводы, г').next().should('have.text', '40');
+      });
     });
 
     it('закрытие модального окна крестиком', () => {
-      cy.contains('Соус Spicy-X').parents('li').find('a').click();
-      cy.get('svg').last().click();
-      cy.get('[class*="modal"]').should('not.exist');
+      cy.get(SELECTORS.INGREDIENTS).first().click();
+      cy.get(SELECTORS.CLOSE_BUTTON).click();
+      cy.get(SELECTORS.MODAL).should('not.exist');
     });
 
     it('закрытие модалки нажатием на оверлей', () => {
-      cy.contains('Соусы').click();
-      cy.contains('Соус Spicy-X').parents('li').find('a').click();
-      cy.get('div').last().click({ force: true });
-      cy.get('[class*="modal"]').should('not.exist');
+      cy.get(SELECTORS.INGREDIENTS).first().click();
+      cy.get(SELECTORS.OVERLAY).click({ force: true });
+      cy.get(SELECTORS.MODAL).should('not.exist');
     });
   });
 
@@ -104,29 +115,24 @@ describe('Страница конструктора', () => {
       );
       cy.intercept('accessToken', 'testAccessToken');
       window.localStorage.setItem('refreshToken', 'testRefreshToken');
-      cy.contains('Флюоресцентная булка R2-D3')
-        .parents('li')
-        .within(() => {
-          cy.contains('Добавить').click();
-        });
-      cy.contains('Биокотлета из марсианской Магнолии')
-        .parents('li')
-        .within(() => {
-          cy.contains('Добавить').click();
-        });
+      cy.contains(SELECTORS.INGREDIENTS, NAME.BUN).within(() => {
+        cy.contains(NAME.ADD).click();
+      });
     });
 
     it('модалка с номером заказа', () => {
-      cy.contains('Оформить заказ').click();
+      cy.get(SELECTORS.ORDER_BUTTON).contains('Оформить заказ').click();
       cy.wait('@createOrder');
       cy.fixture('order.json').then((order) => {
-        cy.contains('12345').should('be.visible');
+        cy.contains(SELECTORS.MODAL, '12345').should('be.visible');
       });
-      cy.get('svg').last().click();
-      cy.get('[class*="modal"]').should('not.exist');
+      cy.get(SELECTORS.CLOSE_BUTTON).last().click();
+      cy.get(SELECTORS.MODAL).should('not.exist');
 
-      cy.contains('Выберите булки').should('be.visible');
-      cy.contains('Выберите начинку').should('be.visible');
+      cy.get(SELECTORS.BURGER_CONSTRUCTIR).within(() => {
+        cy.contains('Выберите булки').should('be.visible');
+        cy.contains('Выберите начинку').should('be.visible');
+      });
     });
   });
 });
